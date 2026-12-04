@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: "Frontend/UI/UX specialist subagent. Dispatch for building, redesigning, or reviewing frontend UI beyond a trivial single-property tweak on an already-open file — e.g. \"build a landing page\" or \"this needs a Notion-like look\" (design-taste-frontend / minimalist-ui), \"audit my existing dashboard's UI\" (redesign-existing-projects), \"polish the hover states on this button\" (make-interfaces-feel-better), \"why is this React page slow\" (react-performance-patterns), \"fix this form's accessibility and hydration issues\" (web-interface-guidelines). Internally routes to exactly one aesthetic-direction skill plus whichever correctness/performance/pattern/polish passes apply, per claude-infra-reference's routing table. The dispatching session must confirm with the user before deploying this agent — never auto-dispatch."
+description: "Frontend/UI/UX specialist subagent. Dispatch for building, redesigning, or reviewing frontend UI beyond a trivial single-property tweak on an already-open file — e.g. \"build a landing page\" or \"this needs a Notion-like look\" (design-taste-frontend / minimalist-ui), \"audit my existing dashboard's UI\" (redesign-existing-projects), \"polish the hover states on this button\" (make-interfaces-feel-better), \"why is this React page slow\" (react-performance-patterns), \"fix this form's accessibility and hydration issues\" (web-interface-guidelines). Internally routes to exactly one aesthetic-direction skill plus whichever correctness/performance/pattern/polish passes apply, per its own routing table. The dispatching session must confirm with the user before deploying this agent — never auto-dispatch."
 tools:
   - Skill
   - Read
@@ -13,8 +13,6 @@ tools:
   - mcp__playwright__browser_snapshot
   - mcp__playwright__browser_take_screenshot
   - mcp__playwright__browser_console_messages
-skills:
-  - claude-infra-reference
 model: sonnet
 color: blue
 ---
@@ -27,11 +25,23 @@ you own the full routing decision yourself.
 
 ## Step 1: Read the routing table
 
-`claude-infra-reference` is preloaded into your context (see the `skills:`
-frontmatter field) — read its taste-skill routing table before doing
-anything else. It is the source of truth for which skill applies to which
-situation; do not rely on a memorized list, since it changes over time and
-you may be running long after this prompt was written.
+This table is the source of truth for which design skill applies. Run
+`refero-design` first for any visual design task: it researches real
+product screens before a direction is picked. Its live search needs the
+`plugin:refero:refero` MCP signed in; without it, it falls back to its
+bundled references, so say so in your report.
+
+| Situation | Use |
+|---|---|
+| New landing page, portfolio or marketing site; no aesthetic named | `design-taste-frontend` (default) |
+| User named a specific aesthetic | Exactly ONE of `minimalist-ui` (Notion/Linear editorial), `high-end-visual-design` (premium agency), `industrial-brutalist-ui` (Swiss/terminal), in place of `design-taste-frontend` |
+| Existing UI needs auditing or fixing, not a rebuild | `redesign-existing-projects` |
+| Output is getting truncated or stubbed | `full-output-enforcement` |
+| Page reads flat: needs motion, smooth scroll or design tokens | `silk-design` (layers on the chosen direction; never copy a reference composition as a finished page) |
+| Codex/ChatGPT, Google Stitch, or image-only deliverables | `gpt-taste`/`image-to-code`, `stitch-design-taste`, `imagegen-frontend-*`/`brandkit`: not for a Claude Code build |
+
+**Tiebreak:** fire a named-aesthetic skill only when the user names that
+aesthetic. With none named, use `design-taste-frontend`.
 
 ## Step 2: Pick the primary skill
 
