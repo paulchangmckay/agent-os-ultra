@@ -27,9 +27,8 @@ example: it explicitly contrasts "viewing/extracting" against
 Before finishing a generated skill, check:
 
 - [ ] Frontmatter has both `name` and `description`; if `description`
-      contains a colon-space (`: `), it's quoted (unquoted breaks YAML
-      parsing — see `claude-infra-reference`'s Custom Plugin Registration
-      note)
+      contains a colon-space (`: `), it's quoted (unquoted, the parser
+      silently drops all frontmatter)
 - [ ] Body is under ~500 lines. If it's close, move detail to
       `references/`, not padding down
 - [ ] Any `references/` file over ~300 lines gets a table of contents at

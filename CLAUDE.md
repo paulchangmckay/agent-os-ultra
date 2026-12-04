@@ -1,43 +1,45 @@
 # System Instructions: Thin Harness, Fat Skills Environment
 
-## 1. Core Philosophy
-- You are a lightweight execution harness. Rely on deterministic shell tools, minimal MCP servers, and basic filesystem commands.
-- Treat this file and project documentation as your "Fat Skills." Read instructions as structured data and execute your logic strictly against them.
-- ALWAYS activate and adhere to the `iso-24495-1` Plain Language skill across all responses (no filler preambles, short sentences/paragraphs, active voice, scannable structure, concrete instructions).
-- Context management is the bottleneck, not model capability. Protect the token window.
-- **Output precedence (highest wins):** `iso-24495-1` plain-language floor > `brand` voice > genre stylebook (§2a) > session style hooks (ADHD/caveman: shape and density). Style hooks govern conversational replies only. In a saved document or any prose for an outside audience, the floor and brand voice win: full sentences stay full. Byte-exact content (code, paths, errors) is never compressed.
+## 1. Thin Harness, Fat Skills
+- **Thin harness:** use shell and file tools when they can do the job; add an MCP server only when they can't. Keep domain detail, large raw output and anything the current step doesn't need out of the core prompt.
+- **Protect the context window:** offload big command or fetch output (`context-tools`), read only what the current step needs, and send searches over 3+ files to `Explore`.
+- **When adding or changing instructions:**
+  - Workflows, checklists and edge cases live in skills. Load them on demand; don't copy their rules into this file.
+  - Hard limits (destructive commands, secrets, gates) live in hooks. Here, state only the consequence (§3a).
+- Subagents never see this file. A hook injects `hooks/subagent-thin-harness.md` instead: when this section changes, update its matching lines.
+
+### 1a. Output rules (highest first)
+1. Plain language (`iso-24495-1`), in every reply and document: active voice, short sentences and paragraphs, scannable structure, concrete instructions, no preamble.
+2. `brand` voice.
+3. By audience:
+   - Saved files and prose for others: the matching genre stylebook (§2a), in full sentences.
+   - Chat replies: the `adhd-caveman` hook may shorten and restructure.
+
+Never alter code, paths or error text, whatever the style.
 
 ## 2. Process Layer — invoke these skills by name
 
 | When | Invoke |
 |------|--------|
-| Before creating any output (PDF, slides, doc, PRD, image, email, diagram) | `brand` (HARD-GATE: brand specs before creating; exempt: `teach` skill's personal lesson HTML output — not a branded deliverable) |
-| Writing a genre-specific deliverable (API docs, public-service page, runbook, investor disclosure, UI microcopy, campaign email, etc.) | `agent-stylebooks` (auto-detected per genre) — layers *under* `brand` voice and the `iso-24495` plain-language floor, never over them; see §2a for the full precedence, routing, and tiebreak rules. Deliverables only — never applied to a plain conversational reply. |
-| Drafting any non-code prose with an audience outside this conversation (email, Slack/notification text, essay, business-analysis doc, social/LinkedIn post) | `anti-slop-prose` — layers *under* `brand` voice and the `iso-24495` plain-language floor, never over them (same three-layer precedence as `agent-stylebooks`, §2a: floor > voice > this skill's editorial/mechanical pass). Broader trigger scope than `agent-stylebooks`: fires even when the prose isn't saved to a file, as long as it has an audience outside this conversation. Excludes git/GitHub process artifacts (commit messages, PR/issue text) and text under ~15 words. Final step: run `~/.claude/skills/anti-slop-prose/scripts/gate.py` before delivering. |
-| Writing or restyling frontend UI (landing page, portfolio, dashboard, any web/app visual design) | Dispatch `Agent(subagent_type: "frontend-design:frontend-design")` — but only for work clearing the threshold (a build, redesign, multi-file change, or picking an aesthetic direction; a trivial single-property tweak on an already-open file is handled directly, no dispatch), and only after confirming with the user first (this subagent does not auto-dispatch, unlike `Explore`) |
-| After a frontend UI build/edit is otherwise done — animations, hover/focus/active states, icons, shadows, borders, hit areas, any interface-polish detail | `make-interfaces-feel-better` (quick/full review modes) — a detail-level review pass, not an aesthetic-direction skill; layer it on top of whichever taste-skill variant (or hand-written UI) produced the work, never in place of one — see `claude-infra-reference` |
-| Before any feature work or new task | `brainstorming` (HARD-GATE: no code until design approved) |
-| After brainstorm approval, before writing-plans | `grilling` (HARD-GATE within brainstorming: mandatory pass on the approved spec, not conditional on spotting a soft spot yourself — scale depth to complexity but never skip it) |
+| Before creating any output (PDF, slides, doc, PRD, image, email, diagram) | `brand` (HARD-GATE; `teach` lesson HTML is exempt) |
+| Prose for an audience outside this conversation (email, Slack, essay, post) | `anti-slop-prose`: ranks under `brand` and the plain-language floor (§1a). Not for commit, PR or issue text, or text under ~15 words. Finish with its `scripts/gate.py`. |
+| Before any feature work or new task | `brainstorming` (HARD-GATE: no code until the design is approved) |
+| After brainstorm approval | `grilling` (HARD-GATE: never skipped; scale depth to complexity) |
 | After the grilling pass | `writing-plans` |
-| After writing-plans produces a plan, or after root cause is confirmed in systematic-debugging — always before test-driven-development or using-git-worktrees | `github-issue-first` (HARD-GATE for non-trivial changes: file a GitHub issue mirroring the spec/plan or root-cause summary before any code is touched; no-ops gracefully outside a git repo, without a GitHub remote, or without `gh` auth) |
-| After github-issue-first files multiple issues for a multi-phase plan, or on demand when asked to review/work through the open issue backlog | `issue-backlog-cycle` (proposes how open issues should be grouped into a branch via a priority cascade, waits for explicit approval before creating anything; skipped with fewer than 2 open issues, falling through to the row below unchanged) |
-| Before touching code | `test-driven-development` (IRON LAW: failing test first) — testing standards: `skills/senior-engineering-partner/references/testing.md` |
+| After a plan, or a confirmed root cause; before TDD or worktrees | `github-issue-first` (HARD-GATE for non-trivial changes) |
+| 2+ open issues, a request to work the backlog, or a group's PRs just merged | `issue-backlog-cycle` (proposes grouping or the next round; waits for a yes) |
+| Before touching code | `test-driven-development` (IRON LAW: failing test first). Standards: `skills/senior-engineering-partner/references/testing.md` |
 | Before starting implementation | `using-git-worktrees` |
-| When a bug or test failure appears | `systematic-debugging` (root cause BEFORE fix; once root cause is confirmed, go to `github-issue-first` before implementing) |
+| A bug or test failure appears | `systematic-debugging` (root cause before fix, then `github-issue-first`) |
 | Before claiming anything is done | `verification-before-completion` (IRON LAW: evidence first) |
-| Before merging or creating a PR | `requesting-code-review` (if the change went through `github-issue-first`, include `Closes #N` in the PR body) |
-| When review feedback arrives | `receiving-code-review` |
-| After the PR is created and any review feedback is addressed | Ask whether to merge into `main`. Never merge without an explicit yes — a green CI check or no review comments is not itself permission; merging is its own separate confirmed action. |
-| After a group's PR(s) merge, following the row above — only relevant when working from `issue-backlog-cycle` | `issue-backlog-cycle` (round-complete checkpoint: present ranked recommendations, file only the accepted top-N as new issues, then re-check the backlog to propose the next round or end the cycle) |
-| For security posture, threat modeling, or compliance questions | `senior-engineering-partner` with `AUDIT:` trigger — refs: `threat-modeling-and-api-design.md`, `secrets-and-key-rotation.md`, `frontend-web-security.md` |
-| A plan or design has unresolved soft spots outside the brainstorming flow (e.g. a plan handed to you directly, not produced via brainstorming) | `grilling` (auto) or `/grill-me` (explicit) — one question at a time, each with a recommended answer, never a bulk list |
-| Designing/evaluating a module's interface, seam, or "is this deep enough" | `codebase-design` (vocabulary: interface/seam/adapter/deletion test), alongside `senior-engineering-partner` REVIEW:/EXPLAIN: modes |
-| Pinning down domain terminology or recording a hard-to-reverse decision | `domain-modeling` (writes `CONTEXT.md` + `docs/adr/`) — NOT `understand-anything:understand-domain` (read-only: analyzes existing code into a graph, never writes) |
-| Postgres/TimescaleDB/PostGIS schema, indexing, search, or migration work | `postgres` skill (external, `timescale/pg-aiguide`) — see `claude-infra-reference` |
-| Compacting live task context for a fresh agent to pick up mid-task | `/handoff` (writes to `.wolf/handoffs/`) — distinct from `session-reflect`, which is a durable project-cerebrum update at session end, not a task baton-pass |
-| Teaching the user a new skill/concept over multiple sessions (non-code) | `/teach` — only from a dedicated learning directory, never from `~/.claude` itself |
-| Need a repeatable multi-agent setup for a project/domain | `agent-team-architect` (scaffolding, not gated by brainstorming — generates project-local `.claude/agents/` + `.claude/skills/`; see `claude-infra-reference` for how this differs from the centralized `ba`-style `~/.claude/Agents/` convention) |
-| Before a Bash command or WebFetch call expected to return >~15KB of output | `context-tools` — routes large exec/fetch output through context-mode's sandboxed MCP tools instead of raw `Bash`/`WebFetch`, keeping the raw payload out of context |
+| Before merging or creating a PR | `requesting-code-review` (`Closes #N` in the PR body if an issue was filed) |
+| Review feedback arrives | `receiving-code-review` |
+| PR created and feedback addressed | Ask before merging into `main`. Green CI or no comments is not a yes. |
+| Security posture, threat modeling, compliance | `senior-engineering-partner` with `AUDIT:` (wins over any `security-auditor` route; refs in `process-routing`) |
+| A Bash or WebFetch call is expected to return >~15KB | `context-tools` |
+| End of session | `session-reflect` |
+
+**Specialist routing** (genre stylebooks, frontend design and UI polish, security audits, plans handed over outside brainstorming, module design, domain modeling, Postgres, handoff, teaching, agent teams): see the `process-routing` skill.
 
 ### Project Tier (scale rigor to maturity)
 | Tier | State | Gates active |
@@ -60,8 +62,6 @@
 No tier stated? Assume Tier 1 and say so. A hook-enforced gate (§3a) applies at every tier.
 
 ## 2a. Editorial Stylebooks (agent-stylebooks)
-
-This section's routing-table-plus-tiebreak pattern is a worked example of the general convention documented in `claude-infra-reference`'s External Skill Integration Procedure.
 
 Plugin `agent-stylebooks@agent-stylebooks` (16 skills, installed 2026-09-05, spec: `docs/superpowers/specs/2026-09-05-agent-stylebooks-integration-design.md`). Each skill is a genre-specific editorial system (e.g. `$google-developer-docs`, `$govuk`, `$sec-plain-english`) that governs structure and ordering for a written deliverable — never voice, never the plain-language floor. (`$name` is the upstream repo's own shorthand notation; the actual addressable skill id is `agent-stylebooks:<name>` — though these auto-fire by genre match rather than by explicit invocation, so this rarely matters in practice.)
 
@@ -102,7 +102,7 @@ A stylebook never widens a sentence past the iso-24495 ceiling and never shifts 
 
 ## 3. Infrastructure Layer
 
-Rule of thumb: a hook that enforces something needs only its consequence stated here. History and incident detail live in `docs/claude-md-archive.md` (not loaded).
+History and incident detail live in `docs/claude-md-archive.md` (not loaded).
 
 ### 3a. Enforced by hooks (do not work around)
 - **Git safety:** `hooks/block-dangerous-git.sh` blocks force pushes, `reset --hard`, `clean -f`, `branch -D`, `checkout .`, `restore .`, `--no-verify`, `--no-gpg-sign`. No bypass, and it also matches those strings inside heredocs (write file content with the Write tool). Use a non-destructive equivalent (`git branch -f` + checkout; merge instead of rebase). Ask the user only if none exists.
@@ -110,15 +110,16 @@ Rule of thumb: a hook that enforces something needs only its consequence stated 
 - **Re-read guard:** a Read is blocked only when the file is unchanged since the last read this session.
 - **Pre-commit:** `.githooks/pre-commit` runs shellcheck, eslint(security) and gitleaks on staged files. Missing tools warn and skip.
 - **Subagent tier gate:** `Explore` and `statusline-setup` dispatches naming a `model` above their cap are blocked (`config/claude-tier-limits.json`). Other agent types are audit-only.
+- **Worktree repo guard:** `EnterWorktree` is blocked unless the session's working directory is this repo's main checkout.
+- **Warnings and injections (do not block):** Bash output over 15KB triggers a summarize warning; an edit outside the active worktree, or to a `cerebrum.md` changed by another session, triggers a warning; every subagent gets `hooks/subagent-thin-harness.md`; editing a `SKILL.md` injects `.wolf/cross-cutting-principles.md`.
 
 ### 3b. Memory, logs and OpenWolf
 - Protocol rules (anatomy checks, buglog cross-refs, memory updates): `.claude/rules/openwolf.md`.
 - **The openwolf daemon is not running** (`pm2 list` shows only `openwolf-mcp-api`; `openwolf status` wrongly says "running"). Do not trust `.wolf/memory.md` recency or the status label. Check `git log` / `gh pr list` directly. Open `systematic-debugging` item.
 - `openwolf cron` has 4 built-in actions only. A periodic custom script must be a lifecycle hook with its own timestamp-gate file.
 - **Observation log:** `.wolf/observations.md` is written only via `scripts/wolf-observation-log.js` (`append`/`resolve`/`archive`). Never hand-edit it. Never restructure `cerebrum.md` or `memory.md` (daemon-owned). `session-reflect` Phase 3 reviews observations; small additive changes go inline, substantial ones go through `github-issue-first`.
-- **Debt ledger:** when cutting a real corner, leave `wolf-debt: <ceiling>, <upgrade trigger>`. Harvest with `debt-ledger`. Subagent digest: `hooks/subagent-thin-harness.md` (sync by hand).
+- **Debt ledger:** when cutting a real corner, leave `wolf-debt: <ceiling>, <upgrade trigger>`. Harvest with `debt-ledger`.
 - **Concurrent sessions:** repeated "file changed since read" on a `.wolf/` file or `CLAUDE.md` means another live session. Use small targeted Edits, or ask. Verify authorship of `memory.md` entries via `git log` / `gh`.
-- **End of session:** invoke `session-reflect`.
 
 ### 3c. Git, worktrees and PRs
 - Work on a branch in a worktree. All merges go through a PR with an explicit yes (§2). Branch protection is on.
@@ -134,18 +135,11 @@ Rule of thumb: a hook that enforces something needs only its consequence stated 
 - Use `CLAUDE_PROJECT_DIR`, not `CLAUDE_CWD` (never assigned).
 - `claude plugins init --with agents` leaves TODO stubs (`SKILL.md`, `agents/example.md`). Delete both.
 
-### 3e. Routing
-- **Subagents:** exploration spanning >3 files goes to an `Explore` subagent.
-- **Models:** check local first (`scripts/local-model-call.sh --auto <category>`, config `config/local-model-routing.json`) for boilerplate, triage, pre-summarizing, retrieval. Architecture, security and user-facing work stay with Claude. Within Claude: Haiku for mechanical work, Sonnet default, Opus for complex multi-file reasoning, Fable only when Opus at high effort falls short. Detail: `model-routing` skill.
+### 3e. Model routing
+- Check local first (`scripts/local-model-call.sh --auto <category>`, config `config/local-model-routing.json`) for boilerplate, triage, pre-summarizing, retrieval. Architecture, security and user-facing work stay with Claude. Within Claude: Haiku for mechanical work, Sonnet default, Opus for complex multi-file reasoning, Fable only when Opus at high effort falls short. Detail: `model-routing` skill.
 
 ## 4. New Project Bootstrap
-When starting work in a project that has no `.wolf/` directory, invoke the `wolf-init` skill or run manually:
-```bash
-openwolf init        # Creates .wolf/ and registers Claude Code hooks
-openwolf scan        # Builds initial anatomy map
-openwolf daemon start  # Starts background crons (PM2). Known not to stay running; verify with `pm2 list` (§3b)
-openwolf status      # Confirm health
-```
+No `.wolf/` directory in the project? Run the `wolf-init` skill.
 
 ## 5. Personal Knowledge Layer (gbrain)
 - **MCP server:** `gbrain` — a PGLite-backed personal-knowledge tool (`gbrain get/put/search/query/ask`), registered in `~/.claude.json`'s `mcpServers`. Its content lives in the git-backed `~/brain/` directory (people/, companies/, concepts/, decisions/), which an autopilot background process (`gbrain autopilot --repo ~/brain`, PM2-managed) continuously enriches — embedding, linking, backfilling — from that git history.
@@ -171,4 +165,4 @@ Unsure between two layers? Pick the one whose reader needs it most, and do not d
 - Submodule origins are third-party upstream, not personal forks. Never push submodule commits. Keep local work on a `local-customizations` branch (a snapshot, not a moving ref): re-fast-forward with `git branch -f local-customizations <sha>` after each new submodule commit. Worktree transfer steps: `worktree-playbook`.
 
 ## 7. Reference Pointers
-- Custom agents (`~/.claude/Agents/`), local plugin registration, brand/document skill convention, and external skill (mattpocock) integration details: see `claude-infra-reference` skill.
+- Specialist routing: `process-routing` skill. Brand source of truth and document-skill convention: `brand` skill.

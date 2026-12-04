@@ -142,3 +142,8 @@ Before confirming brand gate, quickly scan for these 9 anti-patterns and flag if
 7. Mark too small or missing
 8. Filler-noun padding (`case`, `character`, `factor`, `feature`, `nature`, `system`) instead of a concrete noun or verb
 9. Comma splice joining two independent clauses
+
+## For Document Skill Authors
+
+- **Brand/structure separation:** in document skill briefs, never hardcode brand values (hex codes, font names, sizes). Say "Apply Brand Spec Card" and let `~/.claude/brand/brand-guide.md` be the only source. Only format-structural constraints (DXA widths, slide count, `No \n in paragraphs`) belong in the skill file.
+- **Source of truth:** `~/.claude/brand/brand-guide.md` is read at runtime by this skill, which outputs the Brand Spec Card that all document briefs reference. Updating `brand-guide.md` propagates everywhere.

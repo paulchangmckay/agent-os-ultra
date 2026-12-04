@@ -21,7 +21,7 @@ Read the target project's `.claude/agents/`, `.claude/skills/`, and
 
 **Self-targeting guard:** If the target resolves to `~/.claude` itself,
 stop and warn: this repo already uses a centralized
-`~/.claude/Agents/<name>/` convention (see `claude-infra-reference`) for
+`~/.claude/Agents/<name>/` convention for
 custom agents. Generating project-local `.claude/agents/` here would
 introduce a second, inconsistent pattern. Ask for explicit confirmation
 before continuing.
